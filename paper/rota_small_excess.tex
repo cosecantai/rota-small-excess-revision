@@ -1,0 +1,267 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{booktabs,array,enumitem,xcolor,microtype,mathtools,graphicx,longtable,calc}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\hypersetup{pdfauthor={Sidhartha Mani and Pranjal Mittal},pdftitle={Rota's basis conjecture with six percent excess}}
+\colorlet{ink}{black}
+\colorlet{teal}{black}
+\colorlet{mist}{black!4}
+\setlist{nosep,leftmargin=1.9em,topsep=3pt}
+\providecommand{\tightlist}{}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\emergencystretch=2em
+\allowdisplaybreaks
+\raggedbottom
+\title[Six percent excess]{Rota's basis conjecture with six percent excess}
+\author{Sidhartha Mani}
+\author{Pranjal Mittal}
+\address{Coresource AI, Inc., San Francisco, CA, USA}
+\email[S. Mani]{sid@coresource.ai}
+\email[P. Mittal]{pranjal@coresource.ai}
+
+\subjclass[2020]{05B35, 05D15}
+\keywords{Rota's basis conjecture, matroids, parallel classes, matchings, triangle decomposition}
+\date{December 25, 2026}
+\begin{document}
+\begin{abstract}
+Suppose that $n$ bases of a rank-$n$ matroid meet at most $1.06n$ parallel classes. For sufficiently large $n$, we show that the bases can be ordered as rows so that each column is a basis. The construction first assigns rare classes, chooses rows and columns to remove, and controls the outstanding requests by adaptive rounding. A triangle decomposition completes the grid. The accompanying Lean development verifies the six percent theorem.
+\end{abstract}
+\maketitle\enlargethispage{4pt}
+\section*{Introduction}
+Rota's basis conjecture asks whether $n$ bases of rank $n$ can be ordered as the rows of a square so that every column is a basis. An entry in two rows contributes two separate occurrences.
+Lin allows $10^{-6}n$ extra classes. The prior Lean theorem allows $0.02n$. We allow $0.06n$ extra classes using adaptive rounding at the last cutoff. See \cite{related} for comparison.
+For example, with $1.04n$ classes, the total excess is $0.04n$ even if two of the rarest classes occur only in the same row. Assigning their target columns independently can give both the same cell. We select the target bases together with the exceptional placements. The subsequent sampling step preserves enough room to complete the remaining requests.
+\par\noindent\textbf{Theorem.} For all sufficiently large positive integers $n$, if $n$ bases of a rank-$n$ matroid meet at most $1.06n$ parallel classes, then one can permute each basis within its row so that all $n$ columns are bases. There is no explicit starting rank.
+
+In the earlier approach we first place the least frequent labels and then delete rows and columns to obtain a balanced tripartite graph. A direct application of the triangle theorem can fail when too many labels have nearly the same deficit. The change is to choose the rows and columns to delete \emph{before} placing most of those labels. We deliberately send entries of the most congested surviving rows to deleted columns, and vice versa. A bound on the total residual deficit pays for this bias. Simultaneously, an independent matching argument protects scarce labels from losing too many cells to the deletions.
+
+\section{Inputs and notation}
+
+\begin{itemize}
+\tightlist
+\item
+  A simple tripartite graph on equal parts of size $N$, with equal degrees to the two opposite parts at each vertex and all these degrees at least $.7691N$, has a triangle decomposition for sufficiently large $N$. The fractional threshold is below $.769$ by Allsop, Bowtell, Lesgourgues and Petrova, Theorem 1.3~\cite{a2609.37877}. Apply Barber, Kühn, Lo, Osthus and Taylor, Corollary 1.6~\cite{a1603.01043} with positive slack.
+\item
+  We use Ehard, Glock and Joos, Theorem 1.2~\cite{a1907.09946} for a linear 3-uniform hypergraph with maximum degree bounded by $\Delta=\Theta(n)$, polynomially many edges and polynomially many specified edge subsets of size $\Theta(n^2)$. A matching meets each such subset in $(1+o(1))$ times its size divided by $\Delta$. For their parameter $\delta=1/2$ and indicator weights, codegree one and polynomial sizes meet both exponential upper bounds and the weight lower bound $\Delta^{3/2}$.
+\end{itemize}
+
+Represent each used parallel class by a label. Each row contains at most one element of each class, and restoring the actual element of that row at the end preserves ranks. Call the number of labels $n+q$ and write $a=q/n\le .06$. Order labels by decreasing normalized deficit \[
+d_i=1-m_i/n,\qquad \sum_i d_i=q,
+\] where $m_i$ is the number of rows containing the label. Let \[
+\beta=.2308,\qquad \gamma=.2306.
+\] A discarded label has already been placed in full. At a cutoff $k\ge q$ we discard the first $k$ labels. Write \[
+u=k/n,\qquad T=k-q,\qquad t=T/n=u-a,\qquad N=n-T.
+\] The surviving square will have $N$ rows, columns and labels. All $o(n)$ errors below are uniform. Decimal constants denote exact rationals.
+
+A placement chooses $n$ target bases with each label $i$ in exactly $m_i$ bases, and fills exactly the discarded occurrences in distinct cells of the prescribed rows and requesting target columns. We need the placement lemma up to $\lfloor .07n\rfloor$ labels. Here is a self-contained proof of that input.
+
+\subsection{Initial placement, including very rare labels}
+
+Fix $X$ of at most $.07n$ labels. Use the occurrence matroid in which repeated occurrences of one label are parallel copies. For disjoint bases $A,B$ and $F\subseteq A$, one can exchange $F$ for an equally large $G\subseteq B$ while keeping both bases. Indeed on $B$ take the two matroids obtained by contracting $A\setminus F$ and $F$ respectively, then restricting to $B$. The sum of their ranks on any $S\subseteq B$ is at least $|S|$ by submodularity applied to $S\cup(A\setminus F)$ and $S\cup F$. Matroid union partitions $B$ into independent sets for these two matroids. Their sizes are forced to be $|F|$ and $n-|F|$. The first one gives the exchange.
+
+Call an occurrence of a label $i\in X$ with $m_i<10$ a tag. The remaining labels of $X$ form $Y$. Weigh each occurrence of $i\in X$ by $1/\max(10,m_i)$ and other occurrences by zero. The mean weight $\mu$ per basis is at most $.07$. Among partitions into bases, initially available by the rows, minimize the sum of squares of the weights. Every basis now weighs at most $2\mu+.1\le .24$. Otherwise take a heaviest and lightest basis and accumulate a subset of the heavier whose weight first exceeds that of the lighter. Its weight exceeds the lighter by at most $.1$. Exchange the subset as above. The heavier strictly decreases and the new weight of the lighter is strictly below the old maximum. The sum is unchanged, so the sum of squares decreases, a contradiction.
+
+Use the parts as target columns. Choose a distinct representative column containing each label in $Y$. Indeed assigning $1/m_i$ fractionally to each incidence of $i\in Y$ gives unit mass per label and at most $.24$ at each column, implying Hall. Several tags may be in one column at this point. Move every tag out of representative columns, and retain just one in each other initially tagged column. Send the excess tags by single symmetric exchanges to distinct initially untagged nonrepresentative columns. If there are $b$ tags in $d$ columns and $j$ of those columns are representatives among $\ell=|Y|$ in total, the number of moves is $b-d+j$ and the number of destinations is $n-d-\ell+j$. There is room because $b+\ell\le9|X|\le n$. A source never loses a representative and receives at most $.1$ in weight per departing tag. A destination is used once and gains no member of $Y$. Thus the load from $Y$ in each column stays at most $.24$. The first places, meaning tags and representatives together, now use each column at most once.
+
+Assign the incident columns of each label $i\in X$ bijectively to slots $1,\ldots,m_i$. Tagged labels use arbitrary slots. Each $i\in Y$ takes its representative in slot 1. At successive odd $d\ge1$, each $i\in Y$ with $m_i\ge2(d+1)$ requests two unused columns for slots $d+1,d+2$. At this point it has used exactly $d$ columns. Give each request weight $2/m_i$ at each of its $m_i-d$ available columns. Each request sends at least one, and each column receives at most $4\cdot .24<1$. By Hall, use different columns for all requests of this round. After these rounds fill unused slots arbitrarily. In each column, the number of incidences with slot at most $e$ is at most $e$. Indeed tags and labels in $Y$ of multiplicity at least $2e$ contribute at most $1+\lfloor e/2\rfloor$ by the first places and rounds. Other incidences from $Y$ each contribute more than $1/(2e)$ in load, so there are strictly fewer than $e/2$ of these.
+
+In the bipartite graph of selected labels and target columns, lists of allowed colours are the input row sets of each label. Order incidents by increasing slot at a column, with arbitrary tie-breaking, and by decreasing slot at a label. An edge in slot $e$ at label $i$ has at most $(e-1)+(m_i-e)$ preferred incident edges in total, strictly fewer than its list size $m_i$. For each row colour, take a stable matching on the edges currently listing it, give the matching that colour, remove the matched edges and strike the colour from the remaining lists. A stable matching exists by deferred acceptance. Each unmatched label proposes to its most preferred column to which it has not yet proposed in this round. Each column retains its best proposal so far. Once no proposal remains possible, each unchosen edge is blocked by a preferred retained edge at an endpoint. Thus any edge losing a colour also loses a preferred edge, so the strict bound persists. All edges are eventually coloured, the prescribed row colours of each label are all used, and no column repeats a row colour. This realizes the desired placement.
+
+\subsection{Ordinary placement}
+
+Thus ordinary placements exist up to $k=\lfloor\beta n\rfloor$. Indeed for each further index $i$ with $s=i/n\in[.07,\beta]$, concavity gives $s(1-2s)\ge .07\cdot .86>.06$. The inequality $i d_i\le q$ yields $m_i\ge 2i$. The available graph between its rows and target columns misses at most $i-1$ neighbours at each vertex, so Hall supplies a matching while preserving the target bases.
+
+\section{What the deletion and packing steps require}
+
+At any cutoff used below let $R,C$ be $T$ deleted rows and columns. Let $R',C'$ be their complements. For each remaining label the numbers of its requests on $R$ and on $C$ must both be $tm_i+o(n)$. Require also the following occupancy bounds after the first $k$ labels have been placed.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  In $R'\times C'$ each row and column has at most $\beta N+o(n)$ occupied cells.
+\item
+  In $R\times C$ each row and column has at most $\beta T+o(n)$ occupied cells.
+\end{enumerate}
+
+For an ordinary placement choose $R,C$ independently and uniformly after placement. The request and occupancy bounds hold simultaneously with positive probability by hypergeometric concentration with error $n^{2/3}$ and a union bound, since $u\le\beta$. A special placement with $u>\beta$ will be constructed in §4.
+
+Form a tripartite graph of empty cells and unfilled row-label and column-label requests. It is locally balanced, meaning that the degrees from each vertex to the two opposite parts agree. We may preselect edge-disjoint triangles using cells of $R\times C$. Write $z_i$ for the count with label $i$. We need \[
+(1-d_i)(1-2t)n+z_i\ge(1-\beta)N\qquad (i>k).\tag{1}
+\]
+
+\subsection{Hall bounds}
+
+Remove preselected triangles, then process all deleted rows and finally all deleted columns. To eliminate a vertex, match its equally sized neighbourhoods via available edges, then remove the corresponding triangles. Local balance persists.
+
+For a deleted row its two neighbourhoods have size $p\ge n-k-T$, since its preselected cells all belong to $C$ and earlier row removals do not touch it. Each column misses at most $k$ of the $N$ labels, since its losses so far are confined to $T$ rows. Each label misses at most $d_i n+T$ columns. Thus a subset of more than $k$ neighbouring labels reaches every neighbouring column. For smaller nonempty subsets we use these cases.
+
+\begin{itemize}
+\tightlist
+\item
+  At ordinary cutoffs without preselection, $t\le .1778$, $d_i\le\beta$, and $p\ge n-k$. Since $.7692-.2308-.1778>\beta$, any single label suffices.
+\item
+  At the final ordinary cutoff with preselection, $k=\min(\lfloor\beta n\rfloor,q+\lfloor .1778n\rfloor)$, $d_i\le\gamma$ and $p\ge .5914n$. A label with deficit at most $.16$ reaches at least $(.5914-.16-.1778)n>k$ neighbours. Otherwise every discarded label also has deficit above $.16$. The subset thus has size below $q/.16-k\le .1442n+1$, while any of its labels sees at least $(.5914-.2306-.1778)n=.183n$ neighbours.
+\item
+  At the special cutoff we have $u\le .2602$, $t\le .2002$, $d_i\le\gamma$ and $\sum_{i>k}d_i\le .00678n$. Now $p\ge .5396n$. A label with deficit at most $.07$ reaches at least $(.5396-.07-.2002)n>k$ neighbours. Otherwise the subset has size below $.00678n/.07<.097n$, while any label sees at least $(.5396-.2306-.2002)n=.1088n$ neighbours.
+\end{itemize}
+
+For a deleted column after the rows are processed, $p\ge n-k-T\ge .5396n$. Each surviving row misses at most $k$ labels. The losses at a label up to any stage are at most its original incidences in $R$ plus those in $C$, minus $z_i$. Every triangle consumes at least one such incidence and every preselected triangle consumes two. By (1) each label therefore still has degree at least $(1-\beta)N-o(n)$ to the surviving rows. The two minimum degrees in the matching problem sum to at least $2p-k-\beta N-o(n)>p$. Hall applies.
+
+The rows and columns that survive retain exactly their vacant cells in the surviving square. Thus the final balanced tripartite graph has minimum individual degree at least $(1-\beta)N-o(n)>.7691N$. The triangle theorem of §1 finishes the placement.
+
+\subsection{Preselection budget}
+
+Where preselection is used, $T=\Theta(n)$ and $d_i\le\gamma$ on residual labels. Define \[
+s_i=n\left(\big[(1-\beta)(1-t)-(1-d_i)(1-2t)\big]_+ +.00005\right).
+\] It suffices to show \[
+\sum_{i>k}s_i<.380T^2. \tag{2}
+\] In fact each $s_i$ is at least $.00005n$ and at most $(1-d_i)T-.00010n$. If the positive part is nonzero the slack is at least $((\beta-\gamma)\cdot .7998-.00005)n$. Otherwise the individual bound is immediate since $t\ge .1708-o(1)$ where needed.
+
+For each label keep equal-sized sets of $h_i=(1-d_i)T+o(n)\ge .769T$ deleted rows and deleted columns requesting it. Between them the available graph misses at most $.231T$ neighbours per vertex by the occupancy bound. It contains a regular factor of degree $r=\lfloor T/2\rfloor$. Indeed for subset sizes $xT\le yT$ write $v=h_i/T$. The only nontrivial max-flow cuts have $x+y>v$ and it suffices that $x(y-.231)\ge(x+y-v)/2$. For $x\le .5$ minimize the difference at $y=v$ and use $v>.731$. For $x\ge .5$ minimize it at $y=x$ and use $x^2-1.231x+.769/2>0$.
+
+Weight each resulting triangle of label $i$ by $s_i/(h_i r)$. Each request has load at most $s_i/h_i$, bounded below one by fixed slack. Cell load is at most $.380/(.769/2)+o(1)<.99$. Take the graph edges as vertices of a linear 3-uniform hypergraph with triangles as hyperedges. Sample each triangle independently with probability its weight times $\Delta=\lfloor n/100\rfloor$, less than one since $r>\Delta$. Every expected degree is at most $(1-\Omega(1))\Delta$. For every label the expected edge count is $\Delta s_i=\Theta(n^2)$. Chernoff bounds and a union bound yield a sample with maximum degree at most $\Delta$ and every label count $(1+o(1))\Delta s_i$. The matching theorem of §1 gives $z_i=s_i+o(n)$ simultaneously, sufficient for (1).
+
+\section{Ordinary cutoffs}
+
+Set $k_0=\min(\lfloor\beta n\rfloor,q+\lfloor .1778n\rfloor)$. Try each $q\le k\le k_0$ with no preselection. Define \[
+D(t)=\frac{\beta-(1+\beta)t}{1-2t}.
+\] This is positive, decreasing and concave on $[0,.1778]$. If $d_{k+1}\le D(t)$ then (1) holds with zero savings. Otherwise every such test fails. Use $k=k_0$ and write $p=d_{k_0+1}$ for the largest residual deficit.
+
+If $p\le\gamma$, we show that (2) holds at $k_0$. Here $.1708-o(1)\le t\le .1778$. The first $q$ deficits exceed $\beta$ by the test at $T=0$. Each subsequent discarded deficit exceeds the corresponding failed test and is at least $p$. By a decreasing left-endpoint sum, \[
+n^{-1}\sum_{i\le k_0}d_i\ge a\beta+\int_0^{.1708}\max(D(v),p)\,dv-o(1).
+\] The integral of $D$ over this interval exceeds $.0247$ by eight equal-width trapezoids, whose sum exceeds $.0247017$. Also $D(.1708)<.0313$ and $|D'|\le1.775$ on this interval. Thus the integral of $(p-D)_+$ is at least $(p-.0313)_+^2/3.55$ by integrating the triangle at the right endpoint. Its width is at most $(.2306-.0313)/1.775<.1708$.
+
+Since $D(t)>.0185$, for $d_i\le p$ we have \[
+(d_i-D(t))_+\le (1-.0185/p)d_i.
+\] Here $p>D(t)$ by failure of the last test. The positive part defining $s_i/n$ equals $(1-2t)(d_i-D(t))_+$. Consequently \[
+\begin{gathered}n^{-2}\sum_{i>k}s_i\le .6584 f(p)+.00005+o(1),\\
+ f(p)= (1-.0185/p)\left(.046152-.0247-\frac{(p-.0313)_+^2}{3.55}\right).\end{gathered}
+\] We used $(1-\beta)a\le .046152$. Both factors are nonnegative concave functions on $[.0185,.2306]$, the first increasing and the second decreasing. Their product is concave by differentiating twice on both pieces and checking that the derivatives agree at $.0313$. Its tangent at $.1045$ has value below $.01642$ there and slope of absolute value less than $.00016$, so $f(p)<.0166$ throughout. Therefore the ratio to $T^2$ is at most \[
+(.6584\cdot .0166+.00005)/.1708^2+o(1)<.377.
+\] This proves (2).
+
+\section{Crossing placement when the last ordinary cutoff has an infrequent residual label}
+
+Suppose $d_{k_0+1}>\gamma$. Then $a>.053$, since otherwise $d_{k_0+1}\le a/(a+.1778)\le .053/.2308<\gamma$. Now $k_0=\lfloor\beta n\rfloor$. Let $k$ be the number of labels of deficit strictly above $\gamma$. We have \[
+\beta<u=k/n\le a/\gamma<.2602,\qquad
+ .1708<t=u-a\le .06(1/\gamma-1)<.2002.
+\] Put $\xi=a-\gamma u\in[0,.00678)$. The residual deficits sum to at most $\xi n$. Thus the special Hall bounds of §2.1 hold.
+
+We first verify (2). Dividing by $n^2$, the total needed is at most \[
+(1-2t)\xi+[(1+\beta)t-\beta]_+(1-t)+.00005.
+\] If $t\le .188$ this is less than $.0052$, smaller than $.380\cdot .1708^2$. For $.188<t<.2002$, replace $\xi$ by $(1-\gamma)\cdot .06-\gamma t$. The resulting quadratic is increasing on this interval by differentiation. At $.2002$ it is less than $.01254<.380\cdot .188^2$. Thus preselection is affordable.
+
+It remains to realize the first $k$ labels with the occupancy bounds of §2. This is where taking an ordinary placement could fail.
+
+\subsection{The available labels and planned crossing fractions}
+
+Fix $c=.03$ and place only the first $\lfloor cn\rfloor$ labels by the placement lemma. Fix its target bases. For any later discarded index $i$ and $s=i/n$, \[
+m_i/n\ge M(s):=1-\gamma-\xi/s>.543.
+\] Indeed the first $k$ deficits each exceed $\gamma$, so $i(d_i-\gamma)\le n\xi$. The worst bound uses $s>c$ and $\xi\le .00677752$.
+
+For any row or column vertex $v$ let $w_v n$ be the number of the first $k$ labels it requests. There are only $N$ other labels, so $t\le w_v\le u$. On each side separately \[
+\sum_v(w_v-t)=\sum_{i>k}d_i\le\xi n.\tag{3}
+\] This identity follows by counting requests in the first $k$ labels.
+
+Choose $R,C$ independently and uniformly as in §2, controlling all label requests and all initial occupied counts. We keep $R\times C$ free of any further placements until preselection. For each later discarded label we will pair its requests in $R$ to selected surviving columns and its requests in $C$ to selected surviving rows. The remaining requests pair within $R'\times C'$.
+
+For a surviving vertex define the lower crossing fraction
+\[
+ L_v=t+(1-t)\frac{u-\beta}{a(u-c)}(w_v-t),\qquad
+ P=\max\left(\frac{t}{1-t},\,t+\frac{(1-t)(u-\beta)}{u-c}\right).
+\]
+Since $w_v\in[t,u]$ and $u-t=a$, we have $t\le L_v\le P$. For $w_v>\beta$,
+\[
+ L_v\ge t+(1-t)\frac{w_v-\beta}{w_v-c}.
+\]
+Indeed after clearing denominators this reduces to
+\[
+ (u-w_v)\big[a(u-c)-(u-\beta)(w_v+u-t-c)\big]\ge0.
+\]
+The bracket is positive since $.053\cdot .2008>.0294\cdot .2902$. This lower bound ensures the surviving occupancy estimate below.
+
+For each label and side, the quota among surviving requesters is the number of opposite deleted requests. Thus the required mean fraction is $t/(1-t)+o(1)$ by the sampling bounds. The mean excess of $L_v$ above $t$ among these requesters is, by (3), at most
+\[
+ \frac{(u-\beta)\xi}{a(u-c)\cdot .543}+o(1).
+\]
+This is below $.035$ for sufficiently large $n$, since $.0294\cdot .00678/(.053\cdot .2008\cdot .543)<.0346$. But $t/(1-t)-t=t^2/(1-t)>.0351$. Interpolate between the lower fractions and a constant upper fraction $P+o(1)$ to obtain the exact quota. All these fractions can be fixed before the stage-by-stage matchings.
+
+\subsection{Adaptive rounding and occupancy}
+
+We give the deterministic rounding argument used in the formal proof. An important feature is that the tests imposed on a sample may be chosen after seeing all the earlier matchings. On each side, let $p_i$ be the desired crossing fractions for the current label, zero off the surviving requesters. Their sum is the integer quota. Use one coordinate per vertex on that side. The vector $x$ records actual minus planned crossing counts at each vertex in the preceding rounds. Initially $x=0$.
+
+We claim that at every round we can choose a zero-one vector $b$ of the same sum, fixing the integral entries of $p$, with both properties below.
+\begin{enumerate}
+\item For each of at most $3n$ specified vertex sets $F$, the difference $\sum_{i\in F}(b_i-p_i)$ is $o(n)$.
+\item At every prefix the updated discrepancies $x_i+b_i-p_i$ are all $o(n)$.
+\end{enumerate}
+The estimates are uniform over the choices of tests. We first derive bounds for an arbitrary parameter $K\ge1$.
+
+For the first estimate let $y$ be the current fractional vector, initially $p$, and $D_F=\sum_{i\in F}(y_i-p_i)$. Set $H(r,z)=(z^2+16r)^3$. For $r\ge0$ and $|d|\le1$,
+\[
+ H(r,z+d)\le H(r+1,z)+6z(z^2+16r)^2d.
+\]
+Indeed put $A=z^2+16r$ and $v=2zd+1$. Then $0\le (z+d)^2+16r\le A+v$, $v\le A+4$ and $v^2\le8A+2$. In the cubic expansion the quadratic and cubic terms together are at most $4(A+1)(8A+2)$. This and $3A^2$ fit inside $(A+16)^3-A^3$.
+
+Given prices $|g_i|\le100n^3$, use the potential
+\[
+ K\sum_F H(r,D_F)+n^2\sum_i g_i(y_i-p_i).
+\]
+Start with $r=n$. At each move pick two fractional entries. Move mass between them until one becomes integral, reducing $r$ by one. The preceding inequality bounds the potential change by a linear function of the signed transfer, with coefficients evaluated before the move and with the reduced value of $r$. Choose the direction making this bound nonpositive. An integer total excludes a lone fractional entry, so at most $n$ moves suffice. Any unused rounds can be dropped. The initial potential is at most $3\cdot16^3Kn^4$. Thus the final vector $b$ satisfies
+\[
+ \sum_i g_i(b_i-p_i)\le 3\cdot16^3Kn^2,\qquad
+ |D_F|^6\le 3\cdot16^3 n^4+100n^6/K .
+\]
+
+For the second estimate use $J(r,z)=(z^2+16r)^2$. The same calculation gives
+\[
+ J(r,z+d)\le J(r+1,z)+4z(z^2+16r)d .
+\]
+At the current label let $r$ count the remaining labels after this round and use the prices $g_i=4x_i(x_i^2+16r)$. Since $|x_i|\le n$ and $r\le n$, these prices obey the required bound. Consequently $\sum_i J(r,x_i+b_i-p_i)$ increases by at most $3\cdot16^3Kn^2$ over the previous potential. Its starting value is at most $256n^3$. There are at most $n$ rounds, so each prefix discrepancy is $O((Kn^3)^{1/4})$. Taking, for example, $K=n^{1/2}$ in these finite inequalities proves both claims.
+
+Apply this procedure to each label and side, using as tests the occupied neighbourhoods in the opposite surviving part. At a prefix of $sn$ discarded labels, $c<s\le u$, each surviving vertex has at most $[ct+(s-c)P]n+o(n)$ requests assigned to the opposite deleted side, and at most $s(1-t)n+o(n)$ assigned to the surviving side. These bounds follow from the initial split and the planned fractions in $[L_v,P+o(1)]$. If the initial occupancy at a vertex is $c_v n$, then its final occupancy towards surviving vertices is at most
+\[
+ [c_v(1-t)+(w_v-c_v)(1-L_v)]n+o(n)\le\beta N+o(n).
+\]
+For $w_v\le\beta$ this follows from $L_v\ge t$. For $w_v>\beta$ use $c_v\le c$ and the definition of $L_v$. Each deleted vertex has at most $(s-ct)n+o(n)$ occupied cells towards surviving vertices, since the first $cn$ labels occupy at most $c(1-t)n+o(n)$ there. Its deleted-side occupancy never increases.
+
+\subsection{Hall in the three blocks}
+
+At each step the first rounding estimate bounds the intersection of any tested neighbourhood with the new crossing set by $P$ times the neighbourhood size plus $o(n)$. For the noncrossing complement inside the requesting set the bound uses $1-t$, since every planned fraction on this set is at least $t$. These estimates hold for the actual history at this step.
+
+In either crossing matching, a surviving vertex can miss at most $[ct+(s-c)P]n+o(n)$ of the opposite deleted vertices. A deleted vertex misses at most $(s-ct)Pn+o(n)$ in the opposite sampled set. The common side size is $tm_i+o(n)$. For the surviving-to-surviving matching both forbidden counts are at most $s(1-t)^2 n+o(n)$, and the common size is $(1-2t)m_i+o(n)$. Thus the two strict inequalities \[
+tM(s)>ct+[2s-c(1+t)]P,\qquad
+ (1-2t)M(s)>2s(1-t)^2 \tag{4}
+\] with uniform slack suffice by the sum-of-degrees version of Hall. The three matchings use disjoint request sets within one label.
+
+For fixed $u,a$, each left minus right side of (4) is concave in $s$. It suffices to check $s=c$ and $s=u$. At $c$, $M(c)>.543$, $P<.34$ and the bounds follow directly. At $u$, $M(u)=1-a/u=t/u>.739$. The second inequality follows from $.5996\cdot .739>2\cdot .2602\cdot .8292^2$.
+
+For the first inequality at $s=u$, divide by $t$. If $P=t/(1-t)$ the right side after division is $2(u-ct)/(1-t)<.651$. Otherwise it is \[
+c+[2u-c(1+t)]\left[1+\frac{(1-t)(u-\beta)}{t(u-c)}\right].
+\] At fixed $u$ the left side $1-a/u$ decreases and this right side increases with $a$, so use $a=.06$, $t=u-.06$. As $u$ increases from $\beta$ to $.2602$, the fraction in brackets increases, since its logarithmic derivative for $u>\beta$ is \[
+\frac{\beta-c}{(u-\beta)(u-c)}-\frac{1}{t(1-t)}>0.
+\] The derivative of the full right side is therefore at least $2-c$, whereas the left side has derivative $.06/u^2<1.13$. At $.2602$ the left minus right side is greater than $.0078$. This proves (4). Thus the next three matchings exist for every prefix produced by the rounding procedure.
+
+The two occupancy conditions of §2 now hold by §4.2, as do the deleted request counts by our initial sample. Preselect the protected cells, remove the deleted rows and columns, and apply the balanced triangle theorem as proved in §2. This fills all requests and proves the theorem.
+
+\section{Verification and scope}
+
+The theorem concerns the number of parallel classes met by the union of the bases. It gives no explicit starting rank. The declaration \texttt{RotaSmallExcess.sixPercent} in the \href{https://github.com/cosecantai/rota-small-excess-revision}{Lean development} proves the stated result for arbitrary matroids. It counts the distinct closures of singleton elements of the union and constructs the row orderings, including injectivity within every column.
+
+The formal proof uses two variations. In §2.2 it adds a fourth vertex to each hyperedge, a token representing one unit of a label's quota. It reserves a sparse set of cells before rounding. A matching of large total size then leaves few labels with a substantial shortfall. Each such label has many cell-disjoint matching options in the reserve, so averaging over those options repairs its shortfall. This replaces the simultaneous matching theorem used in the exposition.
+
+In §4.2 the formal proof uses $K=10^{48}$ with $n\ge10^{80}$ for the crossing step. It checks errors at most $10^{-6}n$ in the neighbourhood tests and the prefix discrepancies and allows $10^{-5}$ extra in the upper fraction. These explicit errors fit within the slack in (4). The separate triangle decomposition theorem still requires sufficiently large order.
+\subsection*{Use of AI tools}
+The present work follows a study of Rota's conjecture by the research agent cosecant.ai. OpenAI Codex developed the follow-up arguments and assisted with mathematical checks, Lean formalization, literature comparisons and manuscript preparation. Coresource AI, Inc., with which the authors are affiliated, develops cosecant.ai.
+\begin{thebibliography}{9}
+\bibitem{related} Y.-C. Lin, Rota's basis conjecture with a linear bound on the excess of parallel classes. \url{https://hexagonmath.org/pdf/2612.01761v1}.
+\bibitem{a1603.01043} B. Barber, D. Kühn, A. Lo, D. Osthus and A. Taylor. \emph{Clique decompositions of multipartite graphs and completion of Latin squares}. \href{https://arxiv.org/abs/1603.01043}{arXiv:1603.01043}.
+\bibitem{a1907.09946} S. Ehard, S. Glock and F. Joos. \emph{Pseudorandom hypergraph matchings}. \href{https://arxiv.org/abs/1907.09946}{arXiv:1907.09946}.
+\bibitem{a2609.37877} J. Allsop, C. Bowtell, T. Lesgourgues and K. Petrova. \emph{Improved bounds on completion of partial Latin squares}. \href{https://arxiv.org/abs/2609.37877}{arXiv:2609.37877}.
+\end{thebibliography}
+\end{document}
